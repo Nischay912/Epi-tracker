@@ -1,0 +1,13 @@
+| Letter | Amino Acid Name |
+| ------ | --------------- |
+| R  | Arginine        |
+| S  | Serine          |
+| K  | Lysine          |
+| A  | Alanine         |
+| G  | Glycine         |
+| T  | Threonine       |
+| L  | Leucine         |
+| P  | Proline         |
+| V  | Valine          |
+...
+...

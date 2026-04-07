@@ -6,6 +6,7 @@ import core_biology as bio
 st.set_page_config(page_title="Epi-Tracker", layout="wide", page_icon="🧬")
 
 st.title("🧬 Epi-Tracker: Live Viral Mutation Analysis Dashboard")
+st.caption("Data sourced from NCBI • Analysis based on sequence comparison")
 
 st.markdown("""
 ### 🔬 Real-Time Viral Genome Analysis  
@@ -87,7 +88,14 @@ if reference_seq and sample_seqs:
         st.subheader("⚠️ Mutation Severity")
         st.metric("Score", f"{severity:.2f}")
 
-        # ---------- BARCODE ----------
+        if severity > 1.5:
+            st.warning("High severity → many protein-changing mutations")
+        elif severity > 1.2:
+            st.info("Moderate severity")
+        else:
+            st.success("Low severity → mostly silent mutations")
+
+        # ---------- MUTATION MAP ----------
         st.subheader("🧬 Mutation Map")
 
         df_sample = df.sample(n=min(150, len(df)))
@@ -107,7 +115,7 @@ if reference_seq and sample_seqs:
 
         st.altair_chart(chart, use_container_width=True)
 
-        # ---------- HOTSPOTS (FIXED LABELS) ----------
+        # ---------- HOTSPOTS ----------
         st.subheader("🔥 Mutation Hotspots")
 
         df["bin"] = pd.cut(df["DNA Position"], bins=15)
@@ -126,7 +134,7 @@ if reference_seq and sample_seqs:
 
         st.altair_chart(chart_hotspot, use_container_width=True)
 
-        # ---------- TOP MUTATIONS ----------
+        # ---------- TOP POSITIONS ----------
         st.subheader("📍 Top Mutation Positions")
         st.bar_chart(df["DNA Position"].value_counts().head(10))
 
@@ -138,23 +146,47 @@ if reference_seq and sample_seqs:
         if search_pos:
             st.subheader(f"🔍 Position {search_pos}")
             result = df[df["DNA Position"] == search_pos]
+
             if not result.empty:
                 st.dataframe(result)
             else:
-                st.info("No mutation at this position")
+                closest = df.iloc[(df["DNA Position"] - search_pos).abs().argsort()[:1]]
+                st.info("No exact mutation. Closest mutation:")
+                st.dataframe(closest)
 
         # ---------- REGION ----------
         def region(pos):
             if 21563 <= pos <= 25384:
                 return "Spike Protein"
-            return "Other"
+            elif 26245 <= pos <= 26472:
+                return "Envelope (E)"
+            elif 26523 <= pos <= 27191:
+                return "Membrane (M)"
+            elif 28274 <= pos <= 29533:
+                return "Nucleocapsid (N)"
+            elif 13468 <= pos <= 21555:
+                return "ORF1b"
+            elif 266 <= pos <= 13483:
+                return "ORF1a"
+            else:
+                return "Intergenic/Other"
 
         df["Region"] = df["DNA Position"].apply(region)
 
         st.subheader("🧬 Mutations by Region")
-        st.bar_chart(df["Region"].value_counts())
 
-        # ---------- INSIGHT ----------
+        region_counts = df["Region"].value_counts().reset_index()
+        region_counts.columns = ["Region", "Count"]
+        region_counts["Percentage"] = (region_counts["Count"] / total) * 100
+
+        st.bar_chart(region_counts.set_index("Region")["Count"])
+        st.dataframe(region_counts)
+
+        # ---------- MUTATION TYPE DISTRIBUTION ----------
+        st.subheader("🧬 Mutation Type Distribution")
+        st.bar_chart(df["Type"].value_counts())
+
+        # ---------- INTERPRETATION ----------
         st.subheader("🧠 Interpretation")
 
         if missense / total > 0.8:
