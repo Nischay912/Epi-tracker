@@ -2,7 +2,6 @@ from Bio import Entrez, SeqIO
 from io import StringIO
 import streamlit as st
 
-# SET EMAIL
 Entrez.email = "nischaykumar.is23@bmsce.ac.in"
 
 @st.cache_data(show_spinner=False)
